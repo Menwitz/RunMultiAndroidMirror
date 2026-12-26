@@ -4,11 +4,11 @@
 `MultiScrcpyRunner` is a batch script designed to simplify the management of multiple Android devices connected to a computer. It automatically detects connected devices, launches `scrcpy` instances for each one, and offers customizable options such as turning the device's screen off, keeping the `scrcpy` window always on top, and disabling the screensaver on the computer for uninterrupted monitoring.
 
 ## Prerequisites
-- Windows operating system
+- Windows or macOS
 - ADB (Android Debug Bridge) installed and configured
 - `scrcpy` installed and accessible from the command line
 - USB debugging enabled on all Android devices to be connected
-- `brew install android-platform-tools scrcpy`
+- On macOS, use the ADB copy from Android Studio if installed. Install scrcpy with `brew install scrcpy`.
 
 ## Installation
 1. Clone this repository to your local machine using `git clone https://github.com/Menwitz/RunMultiAndroidMirror.git`
@@ -22,14 +22,27 @@ Windows
 3. Execute the script:
    `RunScrcpyForAllDevices.bat`
 
-macOS
-1. Open Terminal.
-2. Navigate to the directory containing RunScrcpyForAllDevices.sh.
-3. Make the script executable:
-   `chmod +x RunScrcpyForAllDevices.sh`
-4. Execute the script
-   `./RunScrcpyForAllDevices.sh`
+### macOS
 
+Run `./RunScrcpyForAllDevicesMac.sh` from the repository directory. Each ready device gets a background job for this login session. You can quit Terminal. Running the launcher again skips devices it already manages. The mirror stays on top and the phone screen turns off.
+
+If USB drops, the script waits for the same phone and opens the mirror again when ADB is ready. Approve debugging on the phone if prompted. If scrcpy fails to start, the script retries three times at two second intervals.
+
+Close a mirror to stop that phone. Run `./RunScrcpyForAllDevicesMac.sh --stop` to stop all mirrors started by this launcher, including jobs waiting for disconnected phones. With automatic launch enabled, the next USB connection starts a new session.
+
+#### Open a mirror on USB connection
+
+Run `./LoginMirrorMac.sh install` once. No phone needs to be connected during setup. At login and whenever a device connects, the agent opens a separate scrcpy window for each authorized Android device on USB. Wireless connections and emulators are ignored by the agent. The manual launcher still includes all ready ADB devices.
+
+Enable USB debugging on each phone and approve this Mac when prompted. The agent also accepts other authorized Android devices, including tablets. It uses the same screen settings for every device.
+
+Closing the mirror keeps it closed until you reconnect the phone or run the launcher yourself. To disable automatic launch, run `./LoginMirrorMac.sh uninstall`. Close any open mirror separately.
+
+The installer copies the launcher into `~/Library/Application Support/RunMultiAndroidMirror/` so macOS can run it without accessing Documents. Run the installer again after changing the script.
+
+Logs are in `~/Library/Logs/RunMultiAndroidMirror/`.
+
+Run `bash tests/reconnect.sh` to test the reconnect behavior without a phone.
 
 ### Customization
 You can customize the script parameters to suit your needs. Open `RunScrcpyForAllDevices.bat` in a text editor and modify the `scrcpy` command line options as desired.
