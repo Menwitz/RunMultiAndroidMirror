@@ -1,0 +1,14 @@
+name: Android Mirror
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check_devices.py --all
+      - run: ./tests/reconnect.sh
+      - run: ./scripts/build.sh "$RUNNER_TEMP/Android Mirror.app"

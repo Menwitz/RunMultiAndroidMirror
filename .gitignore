@@ -2,3 +2,8 @@ currentLog.txt
 scrcpyLog.txt
 temp.txt
 tempLog.txt
+
+.DS_Store
+__pycache__/
+*.app/
+settings.json

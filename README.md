@@ -1,65 +1,54 @@
-# MultiScrcpyRunner: Automate `scrcpy` for Multiple Devices
+# Android Mirror
 
-## Introduction
-`MultiScrcpyRunner` is a batch script designed to simplify the management of multiple Android devices connected to a computer. It automatically detects connected devices, launches `scrcpy` instances for each one, and offers customizable options such as turning the device's screen off, keeping the `scrcpy` window always on top, and disabling the screensaver on the computer for uninterrupted monitoring.
+Android Mirror runs scrcpy from the Mac menu bar. Plug in an Android phone, approve USB debugging and a mirror opens. Each authorized USB device gets its own window. You can quit Terminal.
 
-## Prerequisites
-- Windows or macOS
-- ADB (Android Debug Bridge) installed and configured
-- `scrcpy` installed and accessible from the command line
-- USB debugging enabled on all Android devices to be connected
-- On macOS, use the ADB copy from Android Studio if installed. Install scrcpy with `brew install scrcpy`.
+## Install on macOS
 
-## Installation
-1. Clone this repository to your local machine using `git clone https://github.com/Menwitz/RunMultiAndroidMirror.git`
-2. Navigate to the cloned directory.
-3. Ensure that `adb` and `scrcpy` are in your system's PATH.
+Use a Mac with Xcode or the Apple command line tools, Swift, Android SDK Platform Tools and scrcpy. The app prefers ADB from Android Studio in `~/Library/Android/sdk/platform-tools`. Install scrcpy with `brew install scrcpy` if needed.
 
-## Usage
-Windows
-1. Open Command Prompt.
-2. Navigate to the directory containing RunScrcpyForAllDevices.bat.
-3. Execute the script:
-   `RunScrcpyForAllDevices.bat`
+From the repository directory, run `./LoginMirrorMac.sh install`. This builds the app locally, installs it in `~/Applications/Android Mirror.app`, replaces the earlier Bash login agent and starts the app. Run the same command after updating the source. Installation enables launch at login.
 
-### macOS
+Choose **Settings** in the phone menu to change login behavior. **Quit Android Mirror** stops the app until you open it again or log in with automatic launch enabled. Run `./LoginMirrorMac.sh uninstall` to remove the login agent and move the app to Trash. Settings, logs and captures remain on disk.
 
-Run `./RunScrcpyForAllDevicesMac.sh` from the repository directory. Each ready device gets a background job for this login session. You can quit Terminal. Running the launcher again skips devices it already manages. The mirror stays on top and the phone screen turns off.
+## Using the phone menu
 
-If USB drops, the script waits for the same phone and opens the mirror again when ADB is ready. Approve debugging on the phone if prompted. If scrcpy fails to start, the script retries three times at two second intervals.
+1. Enable USB debugging on each phone. Unlock the phone and accept its prompt for this Mac. Allow notifications if you want alerts when a device needs approval.
+2. Select a phone to bring its window forward, restart the mirror, rename it or change its audio and performance profile. Disconnect mirror closes that window and leaves ADB available for development. Closing a window keeps it closed until a new connection or manual launch.
+3. Choose **Take screenshot** or **Record screen** to capture the selected phone. Stop recording from the same menu. Recordings are silent MP4 files. Screenshots are PNG files. **Open captures** shows `~/Movies/Android Mirror/`. Some phones cannot run a second encoder while mirroring. Protected screens may appear blank.
+4. **Pause all mirrors** closes all views and stops recordings. Resume reopens the previously active devices. A recording always requires an explicit start.
+5. **Arrange windows** fits mirrors on the current display. Automatic arrangement runs when the active group changes. Changes to placement or audio may briefly restart a mirror. Disable automatic arrangement to keep individual window positions. Saved bounds are sampled every five seconds while visible.
 
-Close a mirror to stop that phone. Run `./RunScrcpyForAllDevicesMac.sh --stop` to stop all mirrors started by this launcher, including jobs waiting for disconnected phones. With automatic launch enabled, the next USB connection starts a new session.
+Secondary phones start muted unless you override their audio setting. The first active phone supplies audio by default. New mirrors keep the phone awake with its physical screen off and stay above other windows. Change these defaults under **Settings**.
 
-#### Open a mirror on USB connection
+## Performance
 
-Run `./LoginMirrorMac.sh install` once. No phone needs to be connected during setup. At login and whenever a device connects, the agent opens a separate scrcpy window for each authorized Android device on USB. Wireless connections and emulators are ignored by the agent. The manual launcher still includes all ready ADB devices.
+The balanced profile is the default. scrcpy limits the longer edge and preserves the device aspect ratio. Frame rates and bitrates are targets.
 
-Enable USB debugging on each phone and approve this Mac when prompted. The agent also accepts other authorized Android devices, including tablets. It uses the same screen settings for every device.
+| Profile | Long edge | Frames per second | Video bitrate |
+| --- | --- | --- | --- |
+| Battery saver | 1280 pixels | 30 | 2 Mbps |
+| Balanced | 1920 pixels | 60 | 8 Mbps |
+| High quality | Native | 60 | 16 Mbps |
+| Multiple devices | 1280 pixels | 30 | 4 Mbps |
 
-Closing the mirror keeps it closed until you reconnect the phone or run the launcher yourself. To disable automatic launch, run `./LoginMirrorMac.sh uninstall`. Close any open mirror separately.
+## Recovery and diagnostics
 
-The installer copies the launcher into `~/Library/Application Support/RunMultiAndroidMirror/` so macOS can run it without accessing Documents. Run the installer again after changing the script.
+The app listens for ADB changes and checks the device list every five seconds. Three consecutive server failures trigger a shared ADB restart. This can interrupt other Android debugging sessions. Restarts are limited to one every two minutes. An empty device list is valid.
 
-Logs are in `~/Library/Logs/RunMultiAndroidMirror/`.
+Each phone retries independently after 1, 2, 4, 8 and 16 seconds. Failed starts switch to H.264 at the battery saver settings with audio off. Choose **Restart mirror** to retry the preferred profile. The app removes disconnected phones from the menu after 60 seconds by default. Reconnecting later still opens a new mirror.
 
-Run `bash tests/reconnect.sh` to test the reconnect behavior without a phone.
+After a frame counter starts, 25 seconds without a report triggers recovery. A zero frame report is healthy. This catches stalled clients, though a frozen image with a working counter can still require a manual restart. A wake event refreshes device state and resets the watchdog.
 
-### Customization
-You can customize the script parameters to suit your needs. Open `RunScrcpyForAllDevices.bat` in a text editor and modify the `scrcpy` command line options as desired.
+Settings live in `~/Library/Application Support/RunMultiAndroidMirror/settings.json`. Quit before editing the file manually. Device preferences use USB serials as keys. Keep this file and local logs outside the repository. The login agent sends diagnostics to `~/Library/Logs/RunMultiAndroidMirror/menu.log`.
 
-## Contributing
-Contributions are what make the open-source community such an amazing place to learn, inspire, and create. Any contributions you make are **greatly appreciated**.
+## Scripts and tests
 
-Please follow these steps to contribute:
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+* `./RunScrcpyForAllDevicesMac.sh` opens all ready ADB devices, including emulators and wireless connections. Automatic discovery uses USB only.
+* `./RunScrcpyForAllDevicesMac.sh --stop` closes current mirrors. A new USB connection can still start a mirror.
+* `./RunDeviceOnTheGoMac.sh` opens the menu app. `./RunOnMacTmuxYabai.sh` adds optional tmux logcat panes for currently connected devices.
+* `./tests/reconnect.sh` runs local checks without a phone. Add `--live` to check installed tool capabilities. GitHub Actions also checks the index and builds the native app.
+* Run `git config --local core.hooksPath .githooks` to enable the repository commit check if you have no existing hooks. It requires Python 3 and rejects device log filenames, ADB output and common serial formats. It is a heuristic and can miss unusual identifiers. Run `python3 scripts/check_devices.py --all` to inspect all tracked files.
 
-## License
-Distributed under the MIT License. See `LICENSE` for more information.
+## Windows
 
-## Acknowledgments
-- Thanks to the `scrcpy` team for providing such a versatile tool.
-- This project was inspired by the need for managing multiple devices efficiently in a development environment.
+With adb and scrcpy on PATH, run `RunScrcpyForAllDevices.bat` in Command Prompt. The native menu and recovery settings apply to macOS only.

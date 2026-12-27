@@ -1,0 +1,3 @@
+#!/bin/sh
+# Read the staged versions, including partially staged changes.
+exec python3 scripts/check_devices.py
